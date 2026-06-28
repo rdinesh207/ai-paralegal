@@ -5,7 +5,8 @@ self.onmessage = (event) => {
   const { type, payload } = event.data;
 
   if (type === 'CONNECT') {
-    socket = new WebSocket('ws://localhost:8000/ws');
+    const proto = self.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    socket = new WebSocket(`${proto}//${self.location.host}/ws`);
 
     socket.onopen = () => {
       self.postMessage({ type: 'STATUS', data: 'CONNECTED' });
