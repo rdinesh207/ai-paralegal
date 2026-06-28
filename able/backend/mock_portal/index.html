@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Riverside County Superior Court — Case Management Portal</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Arial, sans-serif; background: #f0f2f5; color: #222; }
+
+    /* ── Header ───────────────────────────────────────────────── */
+    header {
+      background: #0a1e40;
+      color: #fff;
+      padding: 0 32px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      height: 64px;
+      border-bottom: 3px solid #c8a84b;
+    }
+    header .seal {
+      width: 44px; height: 44px;
+      background: #c8a84b;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+      flex-shrink: 0;
+    }
+    header h1 { font-size: 17px; font-weight: 700; letter-spacing: 0.3px; }
+    header p  { font-size: 11px; color: #aab8cc; margin-top: 2px; }
+    .header-right { margin-left: auto; font-size: 12px; color: #aab8cc; text-align: right; }
+
+    /* ── Layout ───────────────────────────────────────────────── */
+    .page-wrap { max-width: 960px; margin: 40px auto; padding: 0 24px; }
+
+    /* ── Cards ────────────────────────────────────────────────── */
+    .card {
+      background: #fff;
+      border: 1px solid #d0d7e3;
+      border-radius: 4px;
+      padding: 28px 32px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+    }
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #0a1e40;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      border-bottom: 2px solid #0a1e40;
+      padding-bottom: 10px;
+      margin-bottom: 22px;
+    }
+
+    /* ── Login form ───────────────────────────────────────────── */
+    .login-card { max-width: 420px; margin: 0 auto; }
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; font-size: 12px; font-weight: 700; color: #555; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .form-group input {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid #bbc4d4;
+      border-radius: 3px;
+      font-size: 14px;
+      color: #333;
+      background: #fafbfc;
+    }
+    .form-group input:focus { outline: none; border-color: #0a1e40; background: #fff; }
+    .notice {
+      background: #e8edf5;
+      border-left: 4px solid #0a1e40;
+      padding: 10px 14px;
+      font-size: 12px;
+      color: #444;
+      margin-bottom: 20px;
+      border-radius: 0 3px 3px 0;
+    }
+
+    /* ── Buttons ──────────────────────────────────────────────── */
+    .btn {
+      display: inline-block;
+      padding: 10px 24px;
+      border: none;
+      border-radius: 3px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 0.3px;
+    }
+    .btn-primary   { background: #0a1e40; color: #fff; }
+    .btn-primary:hover { background: #162d5c; }
+    .btn-secondary { background: #5c6b80; color: #fff; }
+    .btn-secondary:hover { background: #4a5568; }
+    .btn-sm { padding: 6px 14px; font-size: 12px; }
+
+    /* ── Search row ───────────────────────────────────────────── */
+    .search-row { display: flex; gap: 10px; align-items: center; margin-bottom: 24px; }
+    .search-row input {
+      flex: 1;
+      padding: 9px 12px;
+      border: 1px solid #bbc4d4;
+      border-radius: 3px;
+      font-size: 14px;
+    }
+    .search-row input:focus { outline: none; border-color: #0a1e40; }
+
+    /* ── Tables ───────────────────────────────────────────────── */
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead th {
+      background: #0a1e40;
+      color: #fff;
+      padding: 10px 14px;
+      text-align: left;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+    tbody tr { border-bottom: 1px solid #e2e8f0; }
+    tbody tr:hover { background: #f7f9fc; }
+    tbody td { padding: 11px 14px; color: #333; vertical-align: middle; }
+    .badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+    .badge-active { background: #d4edda; color: #155724; }
+    a.link { color: #1a56a0; text-decoration: none; font-weight: 600; }
+    a.link:hover { text-decoration: underline; }
+
+    /* ── Docket ───────────────────────────────────────────────── */
+    .docket-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; }
+    .case-meta { font-size: 13px; color: #555; }
+    .case-meta strong { color: #0a1e40; }
+    .docket-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 16px;
+      border: 1px solid #dde3ee;
+      border-radius: 3px;
+      margin-bottom: 8px;
+      background: #fafbfc;
+    }
+    .docket-item:hover { background: #f0f4fb; }
+    .doc-icon {
+      width: 34px; height: 40px;
+      background: #c8a84b;
+      border-radius: 2px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 700; color: #fff;
+      flex-shrink: 0;
+    }
+    .doc-info { flex: 1; }
+    .doc-name { font-weight: 700; font-size: 13px; color: #0a1e40; }
+    .doc-meta { font-size: 11px; color: #888; margin-top: 2px; }
+
+    /* ── Sections (show/hide) ─────────────────────────────────── */
+    .section { display: none; }
+    .section.active { display: block; }
+
+    /* ── Breadcrumb ───────────────────────────────────────────── */
+    .breadcrumb { font-size: 12px; color: #888; margin-bottom: 18px; }
+    .breadcrumb a { color: #1a56a0; text-decoration: none; }
+    .breadcrumb a:hover { text-decoration: underline; }
+    .breadcrumb span { margin: 0 6px; }
+
+    /* ── Footer ───────────────────────────────────────────────── */
+    footer {
+      text-align: center;
+      font-size: 11px;
+      color: #999;
+      padding: 32px 0;
+      border-top: 1px solid #dde3ee;
+      margin-top: 48px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Header ───────────────────────────────────────────────────── -->
+<header>
+  <div class="seal">⚖</div>
+  <div>
+    <h1>Riverside County Superior Court</h1>
+    <p>Case Management Portal — Authorized Personnel Only</p>
+  </div>
+  <div class="header-right" id="user-info" style="display:none">
+    Logged in as: <strong>paralegal@lawfirm.com</strong><br>
+    <span id="session-time">Session active</span>
+  </div>
+</header>
+
+<div class="page-wrap">
+
+  <!-- ══ LOGIN SECTION ══════════════════════════════════════════════ -->
+  <div id="section-login" class="section active">
+    <div class="card login-card">
+      <div class="card-title">Secure Login</div>
+      <div class="notice">
+        This system is for authorized court personnel and registered legal practitioners only.
+        Unauthorized access is a violation of California Penal Code § 502.
+      </div>
+      <div class="form-group">
+        <label>Username / Bar Number</label>
+        <input type="text" id="username" value="paralegal@lawfirm.com" autocomplete="off" />
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="password" value="password123" />
+      </div>
+      <button class="btn btn-primary" id="btn-login" onclick="doLogin()">Sign In</button>
+    </div>
+  </div>
+
+  <!-- ══ SEARCH SECTION ═════════════════════════════════════════════ -->
+  <div id="section-search" class="section">
+    <div class="breadcrumb">
+      <a href="#" onclick="showSection('search')">Home</a>
+      <span>›</span> Case Search
+    </div>
+    <div class="card">
+      <div class="card-title">Case Search</div>
+      <div class="search-row">
+        <input type="text" id="search-input" placeholder="Search by case number or party name" />
+        <button class="btn btn-primary" onclick="doSearch()">Search</button>
+      </div>
+
+      <!-- Results table (hidden until search) -->
+      <div id="search-results" style="display:none">
+        <table>
+          <thead>
+            <tr>
+              <th>Case Number</th>
+              <th>Parties</th>
+              <th>Filed</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>2024-CV-08821</strong></td>
+              <td>Smith v. State of California</td>
+              <td>2024-03-15</td>
+              <td><span class="badge badge-active">Active</span></td>
+              <td>
+                <a href="#" class="link" onclick="showDocket(); return false;">View Docket</a>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ DOCKET SECTION ════════════════════════════════════════════ -->
+  <div id="section-docket" class="section">
+    <div class="breadcrumb">
+      <a href="#" onclick="showSection('search')">Home</a>
+      <span>›</span>
+      <a href="#" onclick="showSection('search')">Case Search</a>
+      <span>›</span> Case 2024-CV-08821
+    </div>
+    <div class="card">
+      <div class="docket-header">
+        <div>
+          <div class="card-title" style="border:none;padding:0;margin-bottom:8px">Case Docket</div>
+          <div class="case-meta">
+            <strong>2024-CV-08821</strong> &nbsp;|&nbsp;
+            Smith v. State of California, Dept. of Motor Vehicles &nbsp;|&nbsp;
+            Filed: 2024-03-15 &nbsp;|&nbsp;
+            <span class="badge badge-active">Active</span>
+          </div>
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="showSection('search')">← Back to Search</button>
+      </div>
+
+      <div id="docket-list">
+        <!-- Document 1 -->
+        <div class="docket-item">
+          <div class="doc-icon">PDF</div>
+          <div class="doc-info">
+            <div class="doc-name">Complaint.pdf</div>
+            <div class="doc-meta">Filed 2024-03-15 &nbsp;·&nbsp; 18 pages &nbsp;·&nbsp; Plaintiff</div>
+          </div>
+          <a href="#" class="btn btn-secondary btn-sm" download onclick="handleDownload('Complaint.pdf', this); return false;">
+            ↓ Download
+          </a>
+        </div>
+
+        <!-- Document 2 -->
+        <div class="docket-item">
+          <div class="doc-icon">PDF</div>
+          <div class="doc-info">
+            <div class="doc-name">Motion_to_Dismiss.pdf</div>
+            <div class="doc-meta">Filed 2024-05-02 &nbsp;·&nbsp; 12 pages &nbsp;·&nbsp; Defendant</div>
+          </div>
+          <a href="#" class="btn btn-secondary btn-sm" download onclick="handleDownload('Motion_to_Dismiss.pdf', this); return false;">
+            ↓ Download
+          </a>
+        </div>
+
+        <!-- Document 3 -->
+        <div class="docket-item">
+          <div class="doc-icon">PDF</div>
+          <div class="doc-info">
+            <div class="doc-name">Deposition_Transcript.pdf</div>
+            <div class="doc-meta">Filed 2024-07-19 &nbsp;·&nbsp; 64 pages &nbsp;·&nbsp; Joint</div>
+          </div>
+          <a href="#" class="btn btn-secondary btn-sm" download onclick="handleDownload('Deposition_Transcript.pdf', this); return false;">
+            ↓ Download
+          </a>
+        </div>
+      </div>
+
+      <div id="download-log" style="margin-top:20px;font-size:12px;color:#555"></div>
+    </div>
+  </div>
+
+</div><!-- /page-wrap -->
+
+<footer>
+  Riverside County Superior Court &nbsp;·&nbsp; Case Management System v4.2.1 &nbsp;·&nbsp;
+  © 2024 County of Riverside &nbsp;·&nbsp; For technical support call (951) 777-3147
+</footer>
+
+<script>
+  function showSection(name) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.getElementById('section-' + name).classList.add('active');
+  }
+
+  function doLogin() {
+    var u = document.getElementById('username').value.trim();
+    var p = document.getElementById('password').value.trim();
+    if (!u || !p) { alert('Please enter username and password.'); return; }
+    document.getElementById('user-info').style.display = 'block';
+    showSection('search');
+  }
+
+  function doSearch() {
+    var q = document.getElementById('search-input').value.trim();
+    // Always show the Smith v. State result (mock portal)
+    document.getElementById('search-results').style.display = 'block';
+  }
+
+  function showDocket() {
+    showSection('docket');
+  }
+
+  var downloadLog = [];
+  function handleDownload(filename, el) {
+    el.textContent = '✓ Downloaded';
+    el.style.background = '#155724';
+    downloadLog.push(filename);
+    var log = document.getElementById('download-log');
+    log.innerHTML = '<strong>Downloaded:</strong> ' + downloadLog.join(', ');
+  }
+</script>
+</body>
+</html>

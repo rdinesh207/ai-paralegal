@@ -1,3 +1,13 @@
+# Claude Code session data
+.claude/
+
+# Node
+node_modules/
+dist/
+
+# Backend generated output
+able/backend/output/
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
