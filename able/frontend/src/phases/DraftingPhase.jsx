@@ -15,6 +15,7 @@ export default function DraftingPhase({
   onFeedbackSubmit,
   onFeedbackSkip,
   onAddGuidance,
+  liveAlphaText,
 }) {
   return (
     <div className="flex flex-1 overflow-hidden">
@@ -44,6 +45,7 @@ export default function DraftingPhase({
           iteration={diffState.iteration}
           score={diffState.score}
           threshold={diffState.threshold}
+          liveAlphaText={liveAlphaText}
         />
       </div>
 

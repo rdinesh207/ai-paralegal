@@ -265,6 +265,10 @@ export default function App() {
           onFeedbackSubmit={handleFeedbackSubmit}
           onFeedbackSkip={handleFeedbackSkip}
           onAddGuidance={handleAddGuidance}
+          liveAlphaText={events
+            .filter(e => e.type === 'agent_text' && e.agent === 'alpha')
+            .map(e => e.text)
+            .join('')}
         />
       )}
 

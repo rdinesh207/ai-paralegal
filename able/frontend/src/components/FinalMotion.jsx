@@ -1,4 +1,21 @@
 // Phase 3: readable final motion viewer with export options
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+
+function cleanMotionText(raw) {
+  if (!raw) return raw;
+  return raw
+    // Strip leading CA line numbers: "1  text" or "12 text"
+    .replace(/^[ \t]*\d{1,2}[ \t]{1,3}/gm, '')
+    // Remove lines that became just whitespace or a lone digit
+    .replace(/^[ \t]*\d{0,2}[ \t]*$/gm, '')
+    // Remove underscore divider lines
+    .replace(/^[_ \t]{10,}$/gm, '')
+    // Collapse 3+ blank lines to 2
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
 export default function FinalMotion({ motionText, score, threshold, onRunAgain }) {
   const handleCopy = () => {
     if (motionText) navigator.clipboard.writeText(motionText).catch(() => {});
@@ -79,27 +96,25 @@ export default function FinalMotion({ motionText, score, threshold, onRunAgain }
       {/* Motion text */}
       <div className="flex-1 overflow-auto px-8 py-6">
         {motionText ? (
-          <div
-            className="max-w-3xl mx-auto"
-            style={{
-              fontFamily: "'Georgia', 'Times New Roman', serif",
-              fontSize: '14px',
-              lineHeight: '1.85',
-              color: '#e0e6f0',
-              letterSpacing: 'normal',
-              wordSpacing: 'normal',
-            }}
-          >
-            <pre style={{
-              whiteSpace: 'pre-wrap',
-              wordBreak: 'break-word',
-              fontFamily: 'inherit',
-              fontSize: 'inherit',
-              lineHeight: 'inherit',
-              margin: 0,
-            }}>
-              {motionText}
-            </pre>
+          <div className="max-w-3xl mx-auto">
+            <ReactMarkdown
+              remarkPlugins={[remarkGfm]}
+              components={{
+                h1: ({node, ...p}) => <h1 style={{fontFamily:'Georgia,serif', fontSize:'18px', fontWeight:'bold', margin:'1.2em 0 0.4em', color:'#e0e6f0'}} {...p}/>,
+                h2: ({node, ...p}) => <h2 style={{fontFamily:'Georgia,serif', fontSize:'16px', fontWeight:'bold', margin:'1em 0 0.4em', color:'#d0daf0'}} {...p}/>,
+                h3: ({node, ...p}) => <h3 style={{fontFamily:'Georgia,serif', fontSize:'14px', fontWeight:'bold', margin:'0.8em 0 0.3em', color:'#c8d4f0'}} {...p}/>,
+                p:  ({node, ...p}) => <p  style={{fontFamily:'Georgia,serif', fontSize:'14px', lineHeight:'1.85', margin:'0 0 0.75em', color:'#e0e6f0'}} {...p}/>,
+                strong: ({node, ...p}) => <strong style={{fontWeight:'bold', color:'#f0f4ff'}} {...p}/>,
+                em: ({node, ...p}) => <em style={{fontStyle:'italic'}} {...p}/>,
+                hr: ({node, ...p}) => <hr style={{border:'none', borderTop:'1px solid #374151', margin:'1em 0'}} />,
+                blockquote: ({node, ...p}) => <blockquote style={{borderLeft:'3px solid #374151', paddingLeft:'1em', color:'#9ca3af', margin:'0.5em 0'}} {...p}/>,
+                ul: ({node, ...p}) => <ul style={{paddingLeft:'1.5em', margin:'0.5em 0'}} {...p}/>,
+                ol: ({node, ...p}) => <ol style={{paddingLeft:'1.5em', margin:'0.5em 0'}} {...p}/>,
+                li: ({node, ...p}) => <li style={{fontFamily:'Georgia,serif', fontSize:'14px', lineHeight:'1.75', color:'#e0e6f0', marginBottom:'0.25em'}} {...p}/>,
+              }}
+            >
+              {cleanMotionText(motionText)}
+            </ReactMarkdown>
           </div>
         ) : (
           <div className="flex items-center justify-center h-full text-gray-600 text-sm font-mono text-center">

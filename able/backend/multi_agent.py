@@ -3,19 +3,101 @@ Multi-agent adversarial loop — ABLE v2.
 Alpha drafts, Beta critiques. Accepts user_guidance, research_findings, feedback_queue.
 """
 import asyncio
+import re
 from gemini_client import create_agent_interaction, extract_text_from_interaction
+
+
+def clean_motion_text(text: str) -> str:
+    """
+    Remove California 28-line paper format artifacts from LLM output.
+    Handles lines like '1  text', '12  text', blank numbered lines,
+    and the ) caption column divider format.
+    """
+    lines = text.splitlines()
+    cleaned = []
+    for line in lines:
+        # Strip leading line numbers: "1  text" -> "text", "12  text" -> "text"
+        line = re.sub(r'^\s*\d{1,2}\s{1,2}', '', line)
+        # Remove lines that are just a number or whitespace after stripping
+        if re.fullmatch(r'\s*\d{0,2}\s*', line):
+            cleaned.append('')
+            continue
+        # Collapse the caption ) column: "JANE SMITH,     )  Case No. 2024"
+        # -> keep only the left-side content (before the first ) block)
+        if re.search(r'\s{3,}\)\s', line):
+            left = re.split(r'\s{3,}\)\s', line)[0].strip()
+            right = re.split(r'\s{3,}\)\s', line)[-1].strip()
+            # Only keep non-empty meaningful parts
+            if left and not re.fullmatch(r'[\s_]+', left):
+                cleaned.append(left)
+            if right and not re.fullmatch(r'[\s_\[\]]+', right):
+                cleaned.append(right)
+            continue
+        # Remove pure underscore divider lines
+        if re.fullmatch(r'[\s_]+', line):
+            cleaned.append('')
+            continue
+        cleaned.append(line)
+
+    # Collapse 3+ consecutive blank lines into 2
+    result = re.sub(r'\n{3,}', '\n\n', '\n'.join(cleaned))
+    return result.strip()
 
 MAX_ITERATIONS = 2
 QUALITY_THRESHOLD = 0.85
 
-ALPHA_SYSTEM = """You are Agent Alpha, a senior appellate litigator at a top-tier California law firm.
-Your task is to draft a motion for summary judgment that is:
-- Legally rigorous and citation-ready
-- Structured with: Introduction, Statement of Facts, Legal Standard, Argument (with subheadings), Conclusion
-- Persuasive and airtight — anticipate and preemptively counter the defendant's arguments
+ALPHA_SYSTEM = """You are Agent Alpha, a senior appellate litigator drafting a motion.
 
-When revising, carefully address every critique point from opposing counsel.
-Output only the motion text, formatted in legal brief style. Use proper legal citations."""
+OUTPUT FORMAT — MANDATORY:
+- Use ONLY plain markdown: ## headings, **bold**, *italic*, bullet lists, paragraphs.
+- Do NOT number lines. Do NOT use "1  text", "2  text" line-number prefixes.
+- Do NOT use the California 28-line paper format under any circumstances.
+- Do NOT use column-aligned text or the ) separator for the case caption.
+- Do NOT use tab characters or fixed-width spacing for alignment.
+- Do NOT output a Table of Contents.
+
+REQUIRED DOCUMENT STRUCTURE — follow this exact markdown layout:
+
+## [Firm Name] | [Attorney Name] (SBN XXXXXX)
+[Address, Phone, Email]
+**Attorneys for Plaintiff [NAME]**
+
+---
+
+# SUPERIOR COURT OF THE STATE OF CALIFORNIA
+## For the County of [COUNTY]
+
+**[PLAINTIFF NAME]**, Plaintiff v. **[DEFENDANT NAME]**, Defendant.
+
+**Case No.:** [NUMBER] | **Motion:** [MOTION TYPE] | **Date:** [DATE] | **Dept:** [DEPT]
+
+---
+
+## I. Introduction
+
+[2-3 paragraph introduction...]
+
+## II. Statement of Undisputed Material Facts
+
+[Numbered facts as a markdown ordered list...]
+
+## III. Legal Standard
+
+[...]
+
+## IV. Argument
+
+### A. [First Argument Heading]
+
+[...]
+
+## V. Conclusion
+
+[...]
+
+---
+*[Firm Name]* | By: **[Attorney Signature]** | Attorneys for Plaintiff
+"""
 
 BETA_SYSTEM = """You are Agent Beta, an aggressive opposing counsel and former federal clerk.
 Your ONLY job is to destroy Agent Alpha's legal argument.
@@ -33,7 +115,6 @@ CRITIQUE:
 
 
 def parse_beta_score(critique_text: str) -> float:
-    import re
     match = re.search(r'SCORE:\s*([0-9.]+)', critique_text)
     if match:
         try:
@@ -140,7 +221,7 @@ Provide the complete revised motion."""
         )
         alpha_interaction_id = alpha_interaction.id
         previous_draft = current_draft
-        current_draft = extract_text_from_interaction(alpha_interaction)
+        current_draft = clean_motion_text(extract_text_from_interaction(alpha_interaction))
 
         # Stream Alpha's output in chunks
         words = current_draft.split()
