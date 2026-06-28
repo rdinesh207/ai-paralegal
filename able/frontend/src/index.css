@@ -6,3 +6,31 @@
 ::-webkit-scrollbar { width: 4px; }
 ::-webkit-scrollbar-track { background: #0d1117; }
 ::-webkit-scrollbar-thumb { background: #374151; border-radius: 2px; }
+
+/* Override react-diff-viewer-continued monospace letter-spacing */
+[class*="diff"] pre,
+[class*="diff"] span,
+[class*="diff"] td,
+[class*="content-text"],
+[class*="line-number"] {
+  font-family: 'Georgia', 'Times New Roman', serif !important;
+  letter-spacing: normal !important;
+  word-spacing: normal !important;
+  line-height: 1.6 !important;
+}
+
+/* Legal motion text */
+.legal-motion {
+  font-family: 'Georgia', 'Times New Roman', serif;
+  font-size: 14px;
+  line-height: 1.8;
+  color: #e0e6f0;
+  letter-spacing: normal;
+  word-spacing: normal;
+}
+.legal-motion p { margin-bottom: 1em; }
+.legal-motion h1, .legal-motion h2, .legal-motion h3 {
+  font-family: Arial, Helvetica, sans-serif;
+  color: #c8d8f0;
+  margin: 1.2em 0 0.6em;
+}

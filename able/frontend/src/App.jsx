@@ -1,25 +1,87 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import PlaywrightPanel from './components/PlaywrightPanel';
-import DiffGatePanel from './components/DiffGatePanel';
-import OrchestratorPanel from './components/OrchestratorPanel';
+import PhaseHeader from './components/PhaseHeader';
+import ConfigPhase from './phases/ConfigPhase';
+import ResearchPhase from './phases/ResearchPhase';
+import DraftingPhase from './phases/DraftingPhase';
+import CompletePhase from './phases/CompletePhase';
+
+const INITIAL_DIFF = { oldText: '', newText: '', iteration: null, score: null, threshold: 0.85 };
 
 export default function App() {
   const [wsStatus, setWsStatus] = useState('DISCONNECTED');
   const [isRunning, setIsRunning] = useState(false);
+
+  // Phase state machine: config | research | gate1 | drafting | complete
+  const [phase, setPhase] = useState('config');
+
+  // Research phase
+  const [frames, setFrames] = useState({});          // { cu1: frame, cu2: frame, ... }
+  const [agentStatus, setAgentStatus] = useState({}); // { cu1: 'waiting'|'researching'|'complete' }
+  const [findings, setFindings] = useState({});       // { cu1: "finding text", ... }
+  const [researchFindings, setResearchFindings] = useState({});
+
+  // Drafting phase
+  const [diffState, setDiffState] = useState(INITIAL_DIFF);
   const [events, setEvents] = useState([]);
-  const [currentFrame, setCurrentFrame] = useState(null);
-  const [diffState, setDiffState] = useState({ oldText: '', newText: '', iteration: null, score: null, threshold: 0.85 });
-  const [hitlModal, setHitlModal] = useState(null);
-  const [loopBadge, setLoopBadge] = useState(null); // { iteration, score, status }
+  const [loopBadge, setLoopBadge] = useState(null);
+
+  // Feedback gates
+  const [feedbackPrompt, setFeedbackPrompt] = useState(null); // { gate, prompt, placeholder, timeout }
+
+  // Complete phase
+  const [finalMotion, setFinalMotion] = useState(null);
+
+  // Case config (sent with run_able, shown in header)
+  const [caseConfig, setCaseConfig] = useState(null);
 
   const workerRef = useRef(null);
 
   const handleMessage = useCallback((msg) => {
     switch (msg.type) {
-      case 'playwright_frame':
-        setCurrentFrame(msg);
+      // Phase transitions
+      case 'phase_change':
+        if (msg.phase === 'research') {
+          setPhase('research');
+        } else if (msg.phase === 'drafting') {
+          setPhase('drafting');
+          setFeedbackPrompt(null);
+        } else if (msg.phase === 'complete') {
+          // wait for task_complete to set phase
+        }
         break;
 
+      // Research: per-agent frames
+      case 'research_frame':
+        setFrames(prev => ({ ...prev, [msg.agent_id]: msg }));
+        break;
+
+      // Research: per-agent status updates
+      case 'agent_status':
+        setAgentStatus(prev => ({ ...prev, [msg.agent_id]: msg.status }));
+        if (msg.finding) {
+          setFindings(prev => ({ ...prev, [msg.agent_id]: msg.finding }));
+        }
+        break;
+
+      // Research: individual finding extracted
+      case 'research_finding':
+        setFindings(prev => ({ ...prev, [msg.agent_id]: msg.finding }));
+        break;
+
+      // Research complete — store full findings object
+      case 'research_complete':
+        setResearchFindings(msg.findings || {});
+        break;
+
+      // Feedback gate prompt from backend
+      case 'feedback_prompt':
+        setFeedbackPrompt(msg);
+        if (msg.gate === 1) {
+          setPhase('gate1');
+        }
+        break;
+
+      // Drafting events
       case 'agent_text':
         setEvents(prev => {
           const last = prev[prev.length - 1];
@@ -46,18 +108,20 @@ export default function App() {
       case 'loop_status':
         setEvents(prev => [...prev, msg]);
         setLoopBadge({ iteration: msg.iteration, score: msg.score, status: msg.status });
-        if (msg.score !== null) {
+        if (msg.score != null) {
           setDiffState(prev => ({ ...prev, score: msg.score, threshold: msg.threshold }));
         }
         break;
 
-      case 'hitl_required':
-        setHitlModal(msg);
-        break;
-
+      // Run complete
       case 'task_complete':
-        setEvents(prev => [...prev, msg]);
+        setPhase('complete');
         setIsRunning(false);
+        setFeedbackPrompt(null);
+        if (msg.motion_text) {
+          setFinalMotion(msg.motion_text);
+        }
+        setEvents(prev => [...prev, msg]);
         break;
 
       case 'error':
@@ -90,120 +154,129 @@ export default function App() {
     };
 
     workerRef.current.postMessage({ type: 'CONNECT' });
-
     return () => workerRef.current?.terminate();
   }, [handleMessage]);
 
-  const handleRunAble = () => {
+  const handleStart = (config) => {
     if (wsStatus !== 'CONNECTED' || isRunning) return;
+
+    // Reset all state
+    setCaseConfig(config);
     setIsRunning(true);
+    setPhase('research');
+    setFrames({});
+    setAgentStatus({});
+    setFindings({});
+    setResearchFindings({});
     setEvents([]);
-    setCurrentFrame(null);
+    setDiffState(INITIAL_DIFF);
     setLoopBadge(null);
-    setDiffState({ oldText: '', newText: '', iteration: null, score: null, threshold: 0.85 });
+    setFeedbackPrompt(null);
+    setFinalMotion(null);
+
     workerRef.current.postMessage({
       type: 'SEND',
-      payload: { action: 'run_able', case: 'Smith v. State' }
+      payload: { action: 'run_able', ...config },
     });
   };
 
-  const handleHitlConfirm = (confirmed) => {
+  const handleFeedbackSubmit = (text) => {
+    const gate = feedbackPrompt?.gate || 1;
     workerRef.current.postMessage({
       type: 'SEND',
-      payload: { action: 'hitl_response', confirmed }
+      payload: { action: 'user_feedback', gate, text },
     });
-    setHitlModal(null);
+    setFeedbackPrompt(null);
+    if (gate === 1) {
+      setPhase('drafting');
+    }
+  };
+
+  const handleFeedbackSkip = () => {
+    const gate = feedbackPrompt?.gate || 1;
+    workerRef.current.postMessage({
+      type: 'SEND',
+      payload: { action: 'user_feedback', gate, text: '' },
+    });
+    setFeedbackPrompt(null);
+    if (gate === 1) {
+      setPhase('drafting');
+    }
+  };
+
+  const handleAddGuidance = (text) => {
+    workerRef.current.postMessage({
+      type: 'SEND',
+      payload: { action: 'user_feedback', gate: 2, text },
+    });
+  };
+
+  const handleReset = () => {
+    setPhase('config');
+    setIsRunning(false);
+    setFrames({});
+    setAgentStatus({});
+    setFindings({});
+    setResearchFindings({});
+    setEvents([]);
+    setDiffState(INITIAL_DIFF);
+    setLoopBadge(null);
+    setFeedbackPrompt(null);
+    setFinalMotion(null);
+    setCaseConfig(null);
   };
 
   return (
     <div className="flex flex-col h-screen bg-gray-950 text-gray-100">
-      <header className="flex items-center justify-between px-4 py-2 bg-gray-900 border-b border-gray-700 shrink-0">
-        <div className="flex items-center gap-3">
-          <span className="text-white font-mono font-bold text-sm tracking-wider">⚖ ABLE</span>
-          <span className="text-gray-500 font-mono text-xs hidden sm:block">
-            Autonomous Back-Office Litigation Engine
-          </span>
-        </div>
-        <div className="flex items-center gap-3">
-          <span className="text-xs font-mono text-gray-500">
-            Smith v. State | 2024-CV-08821
-          </span>
-          {loopBadge && (
-            <span className={`text-xs font-mono px-2 py-0.5 rounded border ${
-              loopBadge.score >= 0.85
-                ? 'border-green-700 bg-green-950 text-green-300'
-                : loopBadge.score >= 0.6
-                ? 'border-yellow-700 bg-yellow-950 text-yellow-300'
-                : loopBadge.score !== null
-                ? 'border-red-700 bg-red-950 text-red-300'
-                : 'border-gray-700 bg-gray-900 text-gray-400'
-            }`}>
-              iter {loopBadge.iteration}
-              {loopBadge.score !== null ? ` · ${loopBadge.score.toFixed(2)}` : ` · ${loopBadge.status}`}
-            </span>
-          )}
-          <button
-            onClick={handleRunAble}
-            disabled={wsStatus !== 'CONNECTED' || isRunning}
-            className={`px-4 py-1.5 text-xs font-mono font-bold rounded transition-all ${
-              wsStatus !== 'CONNECTED'
-                ? 'bg-gray-800 text-gray-600 cursor-not-allowed'
-                : isRunning
-                ? 'bg-yellow-900 text-yellow-300 cursor-not-allowed animate-pulse'
-                : 'bg-green-900 text-green-300 hover:bg-green-800 cursor-pointer'
-            }`}
-          >
-            {isRunning ? '⟳ RUNNING...' : '▶ RUN ABLE'}
-          </button>
-        </div>
-      </header>
+      <PhaseHeader
+        phase={phase}
+        wsStatus={wsStatus}
+        loopBadge={loopBadge}
+        caseConfig={caseConfig}
+        onReset={handleReset}
+      />
 
-      <div className="flex flex-1 overflow-hidden">
-        <div className="w-[30%] shrink-0">
-          <PlaywrightPanel frame={currentFrame} />
-        </div>
+      {phase === 'config' && (
+        <ConfigPhase wsStatus={wsStatus} onStart={handleStart} />
+      )}
 
-        <div className="flex-1">
-          <DiffGatePanel
-            oldText={diffState.oldText}
-            newText={diffState.newText}
-            iteration={diffState.iteration}
-            score={diffState.score}
-            threshold={diffState.threshold}
-          />
-        </div>
+      {(phase === 'research' || phase === 'gate1') && (
+        <ResearchPhase
+          frames={frames}
+          agentStatus={agentStatus}
+          findings={findings}
+          phase={phase}
+          feedbackPrompt={feedbackPrompt}
+          researchFindings={researchFindings}
+          onFeedbackSubmit={handleFeedbackSubmit}
+          onFeedbackSkip={handleFeedbackSkip}
+        />
+      )}
 
-        <div className="w-[30%] shrink-0">
-          <OrchestratorPanel events={events} status={wsStatus} />
-        </div>
-      </div>
+      {phase === 'drafting' && (
+        <DraftingPhase
+          findings={researchFindings}
+          diffState={diffState}
+          events={events}
+          wsStatus={wsStatus}
+          loopBadge={loopBadge}
+          phase={phase}
+          feedbackPrompt={feedbackPrompt?.gate === 2 ? feedbackPrompt : null}
+          onFeedbackSubmit={handleFeedbackSubmit}
+          onFeedbackSkip={handleFeedbackSkip}
+          onAddGuidance={handleAddGuidance}
+        />
+      )}
 
-      {hitlModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center backdrop-blur-sm bg-black/70">
-          <div className="bg-gray-900 border border-red-700 rounded-lg p-6 max-w-md w-full mx-4 shadow-2xl">
-            <div className="text-red-400 font-mono font-bold text-sm mb-2">
-              ⚠ HUMAN CONFIRMATION REQUIRED
-            </div>
-            <div className="text-gray-300 font-mono text-xs mb-1">Action: {hitlModal.action}</div>
-            <div className="text-gray-400 font-mono text-xs mb-4 p-2 bg-gray-950 rounded border border-gray-800">
-              {hitlModal.details}
-            </div>
-            <div className="flex gap-3">
-              <button
-                onClick={() => handleHitlConfirm(true)}
-                className="flex-1 py-2 bg-green-900 text-green-300 font-mono text-xs rounded hover:bg-green-800"
-              >
-                ✓ CONFIRM
-              </button>
-              <button
-                onClick={() => handleHitlConfirm(false)}
-                className="flex-1 py-2 bg-red-900 text-red-300 font-mono text-xs rounded hover:bg-red-800"
-              >
-                ✗ DENY
-              </button>
-            </div>
-          </div>
-        </div>
+      {phase === 'complete' && (
+        <CompletePhase
+          motionText={finalMotion}
+          score={diffState.score}
+          threshold={diffState.threshold}
+          events={events}
+          wsStatus={wsStatus}
+          onRunAgain={handleReset}
+        />
       )}
     </div>
   );

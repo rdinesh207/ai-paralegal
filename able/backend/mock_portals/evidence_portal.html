@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smith v. State — Case Evidence Repository</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, Helvetica, sans-serif; background: #1a1d2e; color: #e0e6f0; min-height: 100vh; }
+
+  .header { background: #12141f; border-bottom: 2px solid #2d5a9e; padding: 14px 28px; display: flex; align-items: center; gap: 14px; }
+  .header-logo { font-size: 26px; }
+  .header-title h1 { font-size: 18px; font-weight: 700; color: #c8d8f0; }
+  .header-title p { font-size: 12px; color: #6880a8; margin-top: 2px; }
+  .header-case { margin-left: auto; background: #1e2438; border: 1px solid #2d5a9e; border-radius: 6px; padding: 8px 16px; font-size: 13px; }
+  .header-case .case-num { color: #5ba3ff; font-weight: 700; font-size: 14px; }
+  .header-case .case-name { color: #8aa0c8; font-size: 11px; }
+
+  .nav-bar { background: #15172a; border-bottom: 1px solid #252840; display: flex; padding: 0 28px; }
+  .nav-bar a { color: #6880a8; padding: 10px 18px; font-size: 13px; cursor: pointer; border-bottom: 2px solid transparent; text-decoration: none; }
+  .nav-bar a.active, .nav-bar a:hover { color: #c8d8f0; border-bottom-color: #2d5a9e; }
+
+  .page { display: none; }
+  .page.active { display: block; }
+  .container { max-width: 1100px; margin: 0 auto; padding: 28px; }
+
+  .toolbar { background: #1e2438; border: 1px solid #252840; border-radius: 8px; padding: 14px 20px; margin-bottom: 20px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .toolbar-title { font-size: 15px; font-weight: 700; color: #c8d8f0; margin-right: auto; }
+  .toolbar-stat { font-size: 13px; color: #6880a8; }
+  .toolbar-stat strong { color: #c8d8f0; }
+
+  .exhibit-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+  .exhibit-card { background: #1e2438; border: 1px solid #252840; border-radius: 8px; padding: 18px 20px; cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s; }
+  .exhibit-card:hover { border-color: #2d5a9e; box-shadow: 0 4px 20px rgba(45,90,158,0.2); }
+  .exhibit-icon { font-size: 28px; margin-bottom: 10px; }
+  .exhibit-label { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #6880a8; margin-bottom: 4px; }
+  .exhibit-name { font-size: 15px; font-weight: 700; color: #c8d8f0; margin-bottom: 6px; }
+  .exhibit-meta { font-size: 12px; color: #6880a8; line-height: 1.6; }
+  .exhibit-tag { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 11px; font-weight: 600; margin-top: 8px; }
+  .tag-key { background: rgba(45,90,158,0.25); color: #5ba3ff; border: 1px solid rgba(45,90,158,0.4); }
+  .tag-support { background: rgba(39,174,96,0.15); color: #5dbf87; border: 1px solid rgba(39,174,96,0.3); }
+  .tag-protective { background: rgba(231,76,60,0.15); color: #e87f75; border: 1px solid rgba(231,76,60,0.3); }
+
+  .open-btn { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; padding: 7px 16px; background: #2d5a9e; color: white; border: none; border-radius: 4px; font-size: 13px; font-weight: 600; cursor: pointer; width: 100%; justify-content: center; }
+  .open-btn:hover { background: #1e4080; }
+
+  .doc-container { background: #12141f; min-height: calc(100vh - 140px); }
+  .doc-toolbar { background: #1e2438; border-bottom: 1px solid #252840; padding: 12px 28px; display: flex; align-items: center; gap: 12px; }
+  .doc-toolbar .back-btn { display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; background: #252840; color: #c8d8f0; border: 1px solid #2d5a9e; border-radius: 5px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .doc-toolbar .back-btn:hover { background: #2d5a9e; }
+  .doc-toolbar .doc-label { font-size: 14px; font-weight: 700; color: #c8d8f0; margin-left: 8px; }
+  .doc-toolbar .doc-meta { font-size: 12px; color: #6880a8; }
+
+  .doc-viewer { max-width: 800px; margin: 32px auto; background: #fff; border-radius: 8px; box-shadow: 0 4px 32px rgba(0,0,0,0.4); overflow: hidden; }
+  .doc-viewer-header { background: #1a3a6b; color: white; padding: 18px 24px; }
+  .doc-viewer-header h3 { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+  .doc-viewer-header .doc-info { font-size: 12px; opacity: 0.8; }
+  .doc-viewer-header .stamp { display: inline-block; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3); border-radius: 3px; padding: 2px 10px; font-size: 11px; font-weight: 700; margin-top: 8px; }
+  .doc-body { padding: 28px 32px; color: #1a1a2e; font-family: Georgia, serif; }
+  .doc-body h4 { font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; color: #1a3a6b; border-bottom: 1px solid #e0e6f0; padding-bottom: 8px; }
+  .doc-body p { font-size: 14px; line-height: 1.8; color: #2a2a2a; margin-bottom: 14px; }
+  .doc-body .email-header { background: #f5f7fa; border: 1px solid #dde3ef; border-radius: 4px; padding: 12px 16px; font-size: 13px; margin-bottom: 16px; font-family: Arial, sans-serif; }
+  .doc-body .email-header div { margin-bottom: 4px; }
+  .doc-body .email-header strong { color: #1a3a6b; display: inline-block; width: 40px; }
+  .doc-body .highlight { background: #fff8e1; border-left: 3px solid #ffc107; padding: 10px 14px; font-size: 14px; line-height: 1.7; margin: 12px 0; border-radius: 0 4px 4px 0; }
+  .doc-body .receipt-box { border: 2px solid #1a3a6b; border-radius: 6px; padding: 18px 20px; margin: 16px 0; }
+  .doc-body .receipt-box .receipt-num { font-size: 22px; font-weight: 800; color: #1a3a6b; font-family: Arial, sans-serif; }
+  .doc-body .receipt-box .receipt-label { font-size: 11px; text-transform: uppercase; color: #888; letter-spacing: 0.8px; }
+  .doc-body .receipt-timestamp { font-size: 16px; font-weight: 700; color: #1a1a2e; background: #f0f8f0; border: 1px solid #c3e6cb; padding: 8px 14px; border-radius: 4px; display: inline-block; margin: 8px 0; font-family: Arial, sans-serif; }
+  .perf-row { display: grid; grid-template-columns: 1fr 2fr 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid #eef0f4; align-items: center; }
+  .perf-row.header { font-weight: 700; font-size: 13px; color: #1a3a6b; font-family: Arial, sans-serif; border-bottom: 2px solid #1a3a6b; }
+  .perf-score { font-size: 15px; font-weight: 800; color: #155724; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-logo">🗂</div>
+  <div class="header-title">
+    <h1>Evidence Repository</h1>
+    <p>Secure Case Document Management System</p>
+  </div>
+  <div class="header-case">
+    <div class="case-num">2024-CV-08821</div>
+    <div class="case-name">Smith v. State of California, Dept. of Finance</div>
+  </div>
+</div>
+
+<div class="nav-bar">
+  <a class="active" onclick="showPage('page-doc-list')">Documents</a>
+  <a>Timeline</a>
+  <a>Claim Map</a>
+  <a>Upload</a>
+  <a>Export Package</a>
+</div>
+
+<!-- DOCUMENT LIST PAGE -->
+<div id="page-doc-list" class="page active">
+  <div class="container">
+    <div class="toolbar">
+      <span class="toolbar-title">📁 Case Exhibits — Smith v. State (2024-CV-08821)</span>
+      <span class="toolbar-stat"><strong>6</strong> exhibits</span>
+      <span class="toolbar-stat"><strong>4</strong> key documents</span>
+      <span class="toolbar-stat"><strong>2</strong> reviewed</span>
+    </div>
+    <div class="exhibit-grid">
+      <div class="exhibit-card" onclick="showExhibitA()">
+        <div class="exhibit-icon">📧</div>
+        <div class="exhibit-label">Exhibit A</div>
+        <div class="exhibit-name">Email Chain — December 22, 2023</div>
+        <div class="exhibit-meta">
+          Smith to State Auditor Office<br>
+          Disclosing accounting irregularities<br>
+          Dec 22, 2023 · 8 pages
+        </div>
+        <div><span class="exhibit-tag tag-key">🔑 Key Evidence</span> <span class="exhibit-tag tag-support">Protected Activity</span></div>
+        <button class="open-btn" onclick="showExhibitA()">📄 Open Exhibit A</button>
+      </div>
+
+      <div class="exhibit-card" onclick="showExhibitB()">
+        <div class="exhibit-icon">📋</div>
+        <div class="exhibit-label">Exhibit B</div>
+        <div class="exhibit-name">State Auditor Complaint Receipt SA-2024-0041</div>
+        <div class="exhibit-meta">
+          Official agency acknowledgment<br>
+          Formal whistleblower complaint<br>
+          Jan 3, 2024 · 2 pages
+        </div>
+        <div><span class="exhibit-tag tag-key">🔑 Key Evidence</span> <span class="exhibit-tag tag-support">Timestamp Proof</span></div>
+        <button class="open-btn" onclick="showExhibitB()">📄 Open Exhibit B</button>
+      </div>
+
+      <div class="exhibit-card">
+        <div class="exhibit-icon">✉️</div>
+        <div class="exhibit-label">Exhibit C</div>
+        <div class="exhibit-name">Termination Notice — January 24, 2024</div>
+        <div class="exhibit-meta">
+          HR Department official notice<br>
+          Position elimination letter<br>
+          Jan 24, 2024 · 3 pages
+        </div>
+        <div><span class="exhibit-tag tag-protective">21-Day Gap</span></div>
+        <button class="open-btn">📄 Open Exhibit C</button>
+      </div>
+
+      <div class="exhibit-card" onclick="showExhibitD()">
+        <div class="exhibit-icon">⭐</div>
+        <div class="exhibit-label">Exhibit D</div>
+        <div class="exhibit-name">Performance Reviews 2021–2023</div>
+        <div class="exhibit-meta">
+          Annual performance evaluations<br>
+          Three consecutive "Exceeds Expectations"<br>
+          2021–2023 · 24 pages
+        </div>
+        <div><span class="exhibit-tag tag-key">🔑 Key Evidence</span> <span class="exhibit-tag tag-support">Contradicts Pretext</span></div>
+        <button class="open-btn" onclick="showExhibitD()">📄 Open Exhibit D</button>
+      </div>
+
+      <div class="exhibit-card">
+        <div class="exhibit-icon">👥</div>
+        <div class="exhibit-label">Exhibit E</div>
+        <div class="exhibit-name">Torres Employment Status — Post-Termination</div>
+        <div class="exhibit-meta">
+          Comparator employee records<br>
+          Torres retained same position<br>
+          Feb 2024 · 6 pages
+        </div>
+        <div><span class="exhibit-tag tag-support">Comparator</span></div>
+        <button class="open-btn">📄 Open Exhibit E</button>
+      </div>
+
+      <div class="exhibit-card">
+        <div class="exhibit-icon">🏢</div>
+        <div class="exhibit-label">Exhibit F</div>
+        <div class="exhibit-name">Organizational Chart — Before &amp; After</div>
+        <div class="exhibit-meta">
+          Department structure comparison<br>
+          Smith's position vs. Torres<br>
+          Jan–Feb 2024 · 4 pages
+        </div>
+        <div><span class="exhibit-tag tag-protective">Contradicts Reorganization</span></div>
+        <button class="open-btn">📄 Open Exhibit F</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- EXHIBIT A PAGE -->
+<div id="page-exhibit-a" class="page">
+  <div class="doc-toolbar">
+    <button class="back-btn" onclick="showPage('page-doc-list')">← Back to Document List</button>
+    <span class="doc-label">Exhibit A — Email Chain</span>
+    <span class="doc-meta">Dec 22, 2023 · 8 pages · Protected Activity Evidence</span>
+  </div>
+  <div class="container">
+    <div class="doc-viewer">
+      <div class="doc-viewer-header">
+        <h3>EXHIBIT A — EMAIL CHAIN</h3>
+        <div class="doc-info">Smith, Jennifer v. State of California · Case No. 2024-CV-08821</div>
+        <div class="stamp">FILED: March 15, 2024 — Plaintiff's Complaint, Exhibit A</div>
+      </div>
+      <div class="doc-body">
+        <h4>Email 1 of 3 — Initial Disclosure</h4>
+        <div class="email-header">
+          <div><strong>From:</strong> Jennifer.Smith@finance.ca.gov</div>
+          <div><strong>To:</strong> tip@auditor.ca.gov (California State Auditor — Fraud Hotline)</div>
+          <div><strong>Date:</strong> December 22, 2023, 11:47 AM</div>
+          <div><strong>Subject:</strong> Reporting Fiscal Irregularities — Budget Division, Dept. of Finance</div>
+        </div>
+        <p>To the State Auditor's Office,</p>
+        <p>I am a Senior Budget Analyst with the California Department of Finance, Budget Division (Employee ID: CA-FIN-8821). I am writing to report what I believe are material misstatements in the FY2023 budget allocations that may constitute fraud or gross mismanagement.</p>
+        <div class="highlight">
+          <strong>Key Facts Reported:</strong><br>
+          1. Approximately $2.3 million in expenditures were reclassified to avoid oversight thresholds on December 15, 2023.<br>
+          2. Three line items (ref. codes B-441, B-442, B-443) appear to have been manually altered after legislative review.<br>
+          3. When I raised these issues with my direct supervisor (David Park, Deputy Director), I was told to "let it go."
+        </div>
+        <p>I have attached documentary evidence supporting each of the above points. I am making this report in good faith and request confidential treatment of my identity pursuant to Government Code §8547.2.</p>
+        <p>Respectfully,<br><strong>Jennifer R. Smith</strong><br>Senior Budget Analyst, California Dept. of Finance</p>
+
+        <h4 style="margin-top:24px;">Email 2 of 3 — Auditor Auto-Acknowledgment</h4>
+        <div class="email-header">
+          <div><strong>From:</strong> noreply@auditor.ca.gov</div>
+          <div><strong>To:</strong> Jennifer.Smith@finance.ca.gov</div>
+          <div><strong>Date:</strong> December 22, 2023, 11:48 AM</div>
+          <div><strong>Subject:</strong> RE: Reporting Fiscal Irregularities — Acknowledgment</div>
+        </div>
+        <p>Your report has been received. A formal complaint intake number will be assigned upon review. You will receive a receipt confirmation within 10 business days. <em>Do not reply to this email.</em></p>
+
+        <h4 style="margin-top:24px;">Email 3 of 3 — Follow-Up Confirmation Request</h4>
+        <div class="email-header">
+          <div><strong>From:</strong> Jennifer.Smith@finance.ca.gov</div>
+          <div><strong>To:</strong> tip@auditor.ca.gov</div>
+          <div><strong>Date:</strong> January 2, 2024, 9:12 AM</div>
+          <div><strong>Subject:</strong> Follow-up — Fiscal Irregularity Report Dec 22 2023</div>
+        </div>
+        <p>Please confirm receipt of my December 22 report regarding fiscal irregularities at Dept. of Finance. I am preparing to file a formal complaint with a complaint number per the instructions on your website.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- EXHIBIT B PAGE -->
+<div id="page-exhibit-b" class="page">
+  <div class="doc-toolbar">
+    <button class="back-btn" onclick="showPage('page-doc-list')">← Back to Document List</button>
+    <span class="doc-label">Exhibit B — State Auditor Complaint Receipt</span>
+    <span class="doc-meta">Jan 3, 2024 · 2 pages · Official Receipt — SA-2024-0041</span>
+  </div>
+  <div class="container">
+    <div class="doc-viewer">
+      <div class="doc-viewer-header">
+        <h3>EXHIBIT B — OFFICIAL COMPLAINT RECEIPT</h3>
+        <div class="doc-info">California State Auditor — Whistleblower Protection Program</div>
+        <div class="stamp">FILED: March 15, 2024 — Plaintiff's Complaint, Exhibit B</div>
+      </div>
+      <div class="doc-body">
+        <h4>Official Receipt of Whistleblower Complaint</h4>
+
+        <div class="receipt-box">
+          <div class="receipt-label">Official Receipt Number</div>
+          <div class="receipt-num">SA-2024-0041</div>
+          <div style="margin-top:10px;">
+            <div class="receipt-label">Receipt Timestamp</div>
+            <div class="receipt-timestamp">January 3, 2024 — 9:47:23 AM PST</div>
+          </div>
+        </div>
+
+        <div class="highlight">
+          <strong>⚠ Legal Notice:</strong> This receipt confirms that a formal whistleblower complaint has been filed with the California State Auditor pursuant to California Government Code §8547 et seq. The filing of this complaint constitutes a "protected disclosure" under California Labor Code §1102.5. Any adverse employment action taken against the reporting employee within one year of this filing date may give rise to a presumption of retaliation.
+        </div>
+
+        <p><strong>Complainant:</strong> Jennifer R. Smith (identity protected under Gov. Code §8547.2)</p>
+        <p><strong>Reporting Agency:</strong> California State Auditor, Whistleblower Hotline</p>
+        <p><strong>Subject of Complaint:</strong> Fiscal irregularities — California Department of Finance</p>
+        <p><strong>Status:</strong> Complaint under review. Investigation to be assigned within 45 days.</p>
+        <p style="font-size:12px;color:#666;margin-top:18px;font-family:Arial,sans-serif;">This document was electronically generated and constitutes an official record of the California State Auditor's office. Document ID: SA-2024-0041-R. Verification code: 7X9-KM2-PPQ.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- EXHIBIT D PAGE -->
+<div id="page-exhibit-d" class="page">
+  <div class="doc-toolbar">
+    <button class="back-btn" onclick="showPage('page-doc-list')">← Back to Document List</button>
+    <span class="doc-label">Exhibit D — Performance Reviews 2021–2023</span>
+    <span class="doc-meta">Annual Evaluations · "Exceeds Expectations" all three years</span>
+  </div>
+  <div class="container">
+    <div class="doc-viewer">
+      <div class="doc-viewer-header">
+        <h3>EXHIBIT D — EMPLOYEE PERFORMANCE REVIEWS</h3>
+        <div class="doc-info">Smith, Jennifer R. · Senior Budget Analyst · California Dept. of Finance</div>
+        <div class="stamp">FILED: March 15, 2024 — Plaintiff's Complaint, Exhibit D</div>
+      </div>
+      <div class="doc-body">
+        <h4>Performance Evaluation Summary — 2021 to 2023</h4>
+
+        <div class="perf-row header">
+          <div>Review Year</div>
+          <div>Evaluating Supervisor</div>
+          <div>Overall Rating</div>
+        </div>
+        <div class="perf-row">
+          <div><strong>FY 2021</strong><br><span style="font-size:12px;color:#666;font-family:Arial;">Dec 15, 2021</span></div>
+          <div>David Park, Deputy Director<br><span style="font-size:12px;color:#666;font-family:Arial;">Same supervisor who issued termination</span></div>
+          <div class="perf-score">⭐ EXCEEDS EXPECTATIONS</div>
+        </div>
+        <div class="perf-row">
+          <div><strong>FY 2022</strong><br><span style="font-size:12px;color:#666;font-family:Arial;">Dec 14, 2022</span></div>
+          <div>David Park, Deputy Director<br><span style="font-size:12px;color:#666;font-family:Arial;">Same supervisor who issued termination</span></div>
+          <div class="perf-score">⭐ EXCEEDS EXPECTATIONS</div>
+        </div>
+        <div class="perf-row">
+          <div><strong>FY 2023</strong><br><span style="font-size:12px;color:#666;font-family:Arial;">Dec 12, 2023</span></div>
+          <div>David Park, Deputy Director<br><span style="font-size:12px;color:#666;font-family:Arial;">Signed 10 days before termination notice</span></div>
+          <div class="perf-score">⭐ EXCEEDS EXPECTATIONS</div>
+        </div>
+
+        <div class="highlight" style="margin-top:20px;">
+          <strong>Critical Observation:</strong> The FY 2023 performance review was signed by Supervisor David Park on December 12, 2023 — rating Smith "Exceeds Expectations." Smith's formal whistleblower complaint was filed January 3, 2024. Her termination was issued January 24, 2024. The same supervisor gave her the highest possible performance rating just 6 weeks before issuing her termination notice.
+        </div>
+
+        <h4 style="margin-top:24px;">Selected Excerpts — FY 2023 Review</h4>
+        <p><strong>Overall Performance:</strong> "Ms. Smith continues to demonstrate exceptional analytical capabilities and institutional knowledge. Her work on the FY2024 budget reconciliation was thorough and identified several areas for process improvement. <em>She is one of our most reliable senior analysts.</em>"</p>
+        <p><strong>Supervisor Comments:</strong> "Jennifer consistently meets all deadlines and produces work of the highest quality. I would strongly recommend her for promotion to Principal Analyst in the next cycle."</p>
+        <p><strong>Rating Scale Note:</strong> "Exceeds Expectations" is the highest rating available in the California Civil Service performance evaluation system, reserved for approximately 10% of state employees.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function showPage(id) {
+    document.querySelectorAll('.page').forEach(p => {
+      p.style.display = 'none';
+      p.classList.remove('active');
+    });
+    document.getElementById(id).style.display = 'block';
+    document.getElementById(id).classList.add('active');
+  }
+
+  function showExhibitA() { showPage('page-exhibit-a'); }
+  function showExhibitB() { showPage('page-exhibit-b'); }
+  function showExhibitD() { showPage('page-exhibit-d'); }
+
+  window.onload = function() {
+    showPage('page-doc-list');
+  };
+</script>
+</body>
+</html>

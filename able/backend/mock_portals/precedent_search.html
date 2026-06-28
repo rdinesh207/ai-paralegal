@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>California Legal Research Database — LexSearch Pro</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, Helvetica, sans-serif; background: #f4f6fa; color: #1a1a2e; min-height: 100vh; }
+
+  .header { background: #162447; color: white; padding: 14px 28px; display: flex; align-items: center; justify-content: space-between; border-bottom: 3px solid #e63946; }
+  .header-left { display: flex; align-items: center; gap: 14px; }
+  .header-logo { font-size: 26px; }
+  .header-title h1 { font-size: 20px; font-weight: 700; }
+  .header-title p { font-size: 12px; opacity: 0.75; margin-top: 2px; }
+  .header-nav a { color: #b8c8e8; text-decoration: none; margin-left: 20px; font-size: 13px; }
+  .header-nav a:hover { color: white; }
+
+  .nav-tabs { background: #1f3461; display: flex; padding: 0 28px; }
+  .nav-tab { color: #8fa8d0; padding: 10px 18px; font-size: 13px; cursor: pointer; border-bottom: 3px solid transparent; }
+  .nav-tab.active { color: white; border-bottom-color: #e63946; }
+  .nav-tab:hover { color: #ccdaf5; }
+
+  .page { display: none; }
+  .page.active { display: block; }
+
+  .container { max-width: 1100px; margin: 0 auto; padding: 32px 28px; }
+
+  .hero { background: linear-gradient(135deg, #162447 0%, #1f3461 100%); color: white; padding: 60px 28px 50px; text-align: center; }
+  .hero h2 { font-size: 30px; font-weight: 800; margin-bottom: 10px; }
+  .hero p { font-size: 16px; opacity: 0.8; margin-bottom: 32px; }
+  .hero-search { display: flex; max-width: 720px; margin: 0 auto; gap: 0; }
+  .hero-search input { flex: 1; padding: 16px 20px; font-size: 16px; border: none; border-radius: 6px 0 0 6px; outline: none; color: #1a1a2e; }
+  .hero-search button { padding: 16px 28px; background: #e63946; color: white; border: none; border-radius: 0 6px 6px 0; font-size: 16px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+  .hero-search button:hover { background: #c1121f; }
+
+  .search-filters { background: white; border-bottom: 1px solid #dde3ef; padding: 12px 28px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 13px; }
+  .filter-label { font-weight: 600; color: #555; }
+  .filter-btn { padding: 5px 14px; border: 1px solid #ccd3de; border-radius: 4px; cursor: pointer; background: white; color: #333; font-size: 12px; }
+  .filter-btn.active, .filter-btn:hover { background: #162447; color: white; border-color: #162447; }
+
+  .results-header { padding: 16px 28px; background: white; border-bottom: 1px solid #dde3ef; font-size: 13px; color: #555; display: flex; justify-content: space-between; align-items: center; }
+  .results-count { font-weight: 700; color: #1a1a2e; }
+
+  .result-card { background: white; border: 1px solid #dde3ef; border-radius: 8px; padding: 20px 24px; margin-bottom: 14px; cursor: pointer; transition: box-shadow 0.15s; }
+  .result-card:hover { box-shadow: 0 4px 20px rgba(22,36,71,0.12); border-color: #162447; }
+  .result-number { font-size: 12px; color: #999; margin-bottom: 6px; }
+  .result-title { font-size: 17px; font-weight: 700; color: #162447; margin-bottom: 6px; text-decoration: none; }
+  .result-title:hover { text-decoration: underline; }
+  .result-meta { font-size: 12px; color: #666; margin-bottom: 10px; }
+  .result-snippet { font-size: 14px; color: #444; line-height: 1.6; }
+  .result-snippet strong { color: #162447; background: #eff4fc; padding: 0 3px; border-radius: 2px; }
+  .result-badges { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 700; }
+  .badge-cited { background: #d4edda; color: #155724; }
+  .badge-year { background: #e8edf5; color: #1a3a6b; }
+  .badge-court { background: #fff3cd; color: #856404; }
+  .badge-positive { background: #d4edda; color: #155724; }
+
+  .case-detail { background: white; border-radius: 8px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); overflow: hidden; }
+  .case-detail-header { background: #162447; color: white; padding: 24px 28px; }
+  .case-detail-header h2 { font-size: 21px; font-weight: 800; margin-bottom: 4px; }
+  .case-detail-header .citation { font-size: 14px; opacity: 0.85; margin-top: 6px; }
+  .case-detail-header .meta-row { display: flex; gap: 24px; margin-top: 14px; font-size: 13px; flex-wrap: wrap; }
+  .case-detail-header .meta-item { opacity: 0.8; }
+  .case-detail-header .meta-item strong { opacity: 1; color: #aad4ff; }
+  .case-detail-body { padding: 28px 28px; }
+  .section { margin-bottom: 24px; }
+  .section-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: #e63946; font-weight: 700; margin-bottom: 10px; }
+  .holding-box { background: #eff4fc; border-left: 4px solid #162447; padding: 16px 20px; border-radius: 0 6px 6px 0; margin-bottom: 16px; }
+  .holding-box p { font-size: 15px; line-height: 1.7; color: #1a1a2e; font-family: Georgia, serif; }
+  .body-text { font-size: 14px; line-height: 1.75; color: #333; font-family: Georgia, serif; }
+  .body-text p { margin-bottom: 14px; }
+
+  .back-btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; background: #162447; color: white; border: none; border-radius: 5px; font-size: 14px; font-weight: 600; cursor: pointer; margin-bottom: 20px; text-decoration: none; }
+  .back-btn:hover { background: #1f3461; }
+  .cite-btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; background: #e63946; color: white; border: none; border-radius: 5px; font-size: 13px; font-weight: 600; cursor: pointer; margin-left: 10px; }
+
+  .sidebar-tip { background: #eff4fc; border: 1px solid #c3d1e8; border-radius: 6px; padding: 14px 16px; margin-bottom: 20px; font-size: 13px; color: #333; }
+  .sidebar-tip strong { color: #162447; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="header-logo">📚</div>
+    <div class="header-title">
+      <h1>LexSearch Pro</h1>
+      <p>California Legal Research Database — Over 2.4M cases indexed</p>
+    </div>
+  </div>
+  <div class="header-nav">
+    <a href="#">Cases</a>
+    <a href="#">Statutes</a>
+    <a href="#">Regulations</a>
+    <a href="#">My Library</a>
+  </div>
+</div>
+
+<div class="nav-tabs">
+  <div class="nav-tab active">Case Law</div>
+  <div class="nav-tab">Federal</div>
+  <div class="nav-tab">State</div>
+  <div class="nav-tab">Secondary Sources</div>
+</div>
+
+<!-- SEARCH HOME PAGE -->
+<div id="page-search-home" class="page active">
+  <div class="hero">
+    <h2>California Case Law Research</h2>
+    <p>Search 2.4 million court opinions — California Supreme, Court of Appeal, and Federal Circuit</p>
+    <div class="hero-search">
+      <input type="text" id="main-search" placeholder="Search cases, statutes, legal concepts..."
+             value="California Labor Code 1102.5 whistleblower temporal proximity">
+      <button onclick="doSearch()">🔍 Search Cases</button>
+    </div>
+    <div style="margin-top:16px;font-size:13px;opacity:0.7;">
+      Popular searches:
+      <span onclick="doSearch()" style="color:#aad4ff;cursor:pointer;text-decoration:underline;margin:0 8px;">
+        Lab. Code §1102.5 whistleblower retaliation</span>
+      <span style="color:#aad4ff;cursor:pointer;text-decoration:underline;margin:0 8px;">temporal proximity causation</span>
+      <span style="color:#aad4ff;cursor:pointer;text-decoration:underline;margin:0 8px;">pretext summary judgment</span>
+    </div>
+  </div>
+  <div class="container">
+    <div class="sidebar-tip">
+      <strong>Tip:</strong> Search for "California Labor Code 1102.5 whistleblower temporal proximity" to find leading cases on retaliation causation.
+    </div>
+  </div>
+</div>
+
+<!-- SEARCH RESULTS PAGE -->
+<div id="page-results" class="page">
+  <div class="search-filters">
+    <span class="filter-label">Filter:</span>
+    <button class="filter-btn active">All Courts</button>
+    <button class="filter-btn">Cal. Supreme</button>
+    <button class="filter-btn">Court of Appeal</button>
+    <button class="filter-btn active">9th Circuit</button>
+    <button class="filter-btn">2000–Present</button>
+    <button class="filter-btn active">§1102.5</button>
+  </div>
+  <div class="results-header">
+    <span class="results-count">47 results</span>
+    <span>Showing results for: <em>"California Labor Code 1102.5 whistleblower temporal proximity"</em></span>
+    <span>Sort: Relevance ▾</span>
+  </div>
+  <div class="container" style="padding-top:20px;">
+
+    <div class="result-card" onclick="showYanowitz()">
+      <div class="result-number">1 of 47</div>
+      <div class="result-title">Yanowitz v. L'Oreal USA, Inc.</div>
+      <div class="result-meta">35 Cal.4th 1028 (2005) · California Supreme Court · Decided August 11, 2005</div>
+      <div class="result-snippet">
+        Plaintiff established prima facie retaliation claim under FEHA where termination followed her first complaint by
+        <strong>only weeks, satisfying temporal proximity requirement</strong>. Court held that close temporal proximity between
+        protected activity and adverse action gives rise to inference of retaliatory motive. Causation need not be
+        proven by direct evidence; <strong>circumstantial evidence including timing is sufficient</strong>.
+      </div>
+      <div class="result-badges">
+        <span class="badge badge-cited">Cited 1,247 times</span>
+        <span class="badge badge-year">2005</span>
+        <span class="badge badge-positive">Supports Plaintiff</span>
+        <span class="badge badge-court">CA Supreme</span>
+      </div>
+    </div>
+
+    <div class="result-card" onclick="showFreund()">
+      <div class="result-number">2 of 47</div>
+      <div class="result-title">Freund v. Nycomed Amersham</div>
+      <div class="result-meta">347 F.3d 752 (9th Cir. 2003) · United States Court of Appeals, 9th Circuit · Decided Oct 3, 2003</div>
+      <div class="result-snippet">
+        <strong>21-day gap between protected disclosure and termination</strong> was sufficient to establish causation through
+        temporal proximity alone. Ninth Circuit held that under §1102.5, employer need not have actual knowledge of
+        report to an agency; <strong>reasonable belief by employee of illegality is sufficient</strong>.
+        Burden-shifting applied: once temporal proximity shown, burden shifts to employer.
+      </div>
+      <div class="result-badges">
+        <span class="badge badge-cited">Cited 892 times</span>
+        <span class="badge badge-year">2003</span>
+        <span class="badge badge-positive">Supports Plaintiff</span>
+        <span class="badge badge-court">9th Circuit</span>
+      </div>
+    </div>
+
+    <div class="result-card" onclick="showResults()">
+      <div class="result-number">3 of 47</div>
+      <div class="result-title">Morgan v. Regents of University of California</div>
+      <div class="result-meta">88 Cal.App.4th 52 (2000) · Court of Appeal, First District · Decided Dec 20, 2000</div>
+      <div class="result-snippet">
+        Court reversed summary judgment where plaintiff's protected complaint was followed by adverse action within
+        <strong>30 days</strong>. Held: "Close temporal proximity alone can constitute sufficient direct evidence
+        of causation to defeat a summary judgment motion." Dissent raised concern about bright-line temporal rules.
+      </div>
+      <div class="result-badges">
+        <span class="badge badge-cited">Cited 634 times</span>
+        <span class="badge badge-year">2000</span>
+        <span class="badge badge-positive">Supports Plaintiff</span>
+        <span class="badge badge-court">CA Court of Appeal</span>
+      </div>
+    </div>
+
+    <div class="result-card">
+      <div class="result-number">4 of 47</div>
+      <div class="result-title">McRae v. Department of Corrections &amp; Rehabilitation</div>
+      <div class="result-meta">48 Cal.App.5th 1302 (2020) · Court of Appeal, Third District · Decided Feb 14, 2020</div>
+      <div class="result-snippet">
+        Affirmed denial of MSJ in §1102.5 case where plaintiff reported fiscal mismanagement to State Auditor.
+        <strong>Held: State Auditor is "governmental agency" under §1102.5(b)</strong>. Court distinguished cases where
+        plaintiff reported to internal supervisors only. Temporal gap of 27 days found adequate.
+      </div>
+      <div class="result-badges">
+        <span class="badge badge-cited">Cited 218 times</span>
+        <span class="badge badge-year">2020</span>
+        <span class="badge badge-positive">Supports Plaintiff</span>
+        <span class="badge badge-court">CA Court of Appeal</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- YANOWITZ CASE DETAIL -->
+<div id="page-yanowitz" class="page">
+  <div class="container" style="padding-top:24px;">
+    <button class="back-btn" onclick="showResults()">← Back to Search Results</button>
+    <button class="cite-btn">📋 Export Citation</button>
+    <div class="case-detail">
+      <div class="case-detail-header">
+        <h2>Yanowitz v. L'Oreal USA, Inc.</h2>
+        <div class="citation">35 Cal.4th 1028, 29 Cal.Rptr.3d 88, 113 P.3d 128 (2005)</div>
+        <div class="meta-row">
+          <div class="meta-item"><strong>Court:</strong> California Supreme Court</div>
+          <div class="meta-item"><strong>Decided:</strong> August 11, 2005</div>
+          <div class="meta-item"><strong>Author:</strong> Justice Moreno</div>
+          <div class="meta-item"><strong>Result:</strong> Reversed — Plaintiff survives summary judgment</div>
+        </div>
+      </div>
+      <div class="case-detail-body">
+        <div class="section">
+          <div class="section-label">Holding</div>
+          <div class="holding-box">
+            <p>An employee asserting retaliation under California's Fair Employment and Housing Act and analogous whistleblower statutes may establish causation through temporal proximity between protected activity and adverse employment action. Where the adverse action follows the protected activity within a <strong>matter of weeks</strong>, this temporal proximity alone is sufficient circumstantial evidence to raise a triable issue of fact on causation, defeating a motion for summary judgment. The employer's burden then shifts to articulate a legitimate, non-retaliatory reason.</p>
+          </div>
+        </div>
+        <div class="section">
+          <div class="section-label">Facts</div>
+          <div class="body-text">
+            <p>Yanowitz, a regional sales manager, refused to fire a female sales associate whom her supervisor deemed insufficiently attractive. After refusing what she believed to be a discriminatory order, Yanowitz faced increasing scrutiny and was eventually given a negative performance review and placed on a performance improvement plan — steps she had never previously experienced in eleven years of employment.</p>
+            <p>The trial court granted summary judgment for L'Oreal on the retaliation claim, finding insufficient causal nexus. The Court of Appeal reversed. The Supreme Court granted review.</p>
+          </div>
+        </div>
+        <div class="section">
+          <div class="section-label">Legal Standard on Causation</div>
+          <div class="body-text">
+            <p>The Court held: "We emphasize that causation need not be established through direct evidence. Circumstantial evidence — including the timing of the adverse action relative to the protected conduct — is sufficient." The Court expressly endorsed the principle that when the temporal gap is short (weeks or a few months), causation may be inferred.</p>
+            <p>The Court further noted that prior positive performance history is highly probative: "An employee who consistently received satisfactory performance reviews and then, following protected activity, receives negative reviews for the first time presents a compelling circumstantial case of retaliatory motive."</p>
+          </div>
+        </div>
+        <div class="section">
+          <div class="section-label">Application to §1102.5 Cases</div>
+          <div class="body-text">
+            <p>While Yanowitz arose under FEHA, California courts routinely apply its causation analysis to Labor Code §1102.5 retaliation claims. The same burden-shifting framework governs: plaintiff establishes prima facie case (including causation via temporal proximity) → employer must articulate legitimate reason → plaintiff must show pretext.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FREUND CASE DETAIL -->
+<div id="page-freund" class="page">
+  <div class="container" style="padding-top:24px;">
+    <button class="back-btn" onclick="showResults()">← Back to Search Results</button>
+    <button class="cite-btn">📋 Export Citation</button>
+    <div class="case-detail">
+      <div class="case-detail-header">
+        <h2>Freund v. Nycomed Amersham</h2>
+        <div class="citation">347 F.3d 752 (9th Cir. 2003)</div>
+        <div class="meta-row">
+          <div class="meta-item"><strong>Court:</strong> United States Court of Appeals, Ninth Circuit</div>
+          <div class="meta-item"><strong>Decided:</strong> October 3, 2003</div>
+          <div class="meta-item"><strong>Result:</strong> Affirmed — Plaintiff's §1102.5 retaliation claim survives</div>
+        </div>
+      </div>
+      <div class="case-detail-body">
+        <div class="section">
+          <div class="section-label">Holding</div>
+          <div class="holding-box">
+            <p>A <strong>21-day gap</strong> between an employee's report to a government enforcement agency under California Labor Code §1102.5 and the employer's adverse employment action is sufficient, standing alone, to establish the causation element of a prima facie retaliation claim. The Ninth Circuit further held that employer knowledge of the specific content of the report is not required — the employer's awareness that <em>a</em> report was made to a government agency is sufficient to trigger §1102.5's protections.</p>
+          </div>
+        </div>
+        <div class="section">
+          <div class="section-label">Facts</div>
+          <div class="body-text">
+            <p>Freund, a pharmaceutical sales representative, filed a complaint with the California Department of Health Services on January 3 regarding what he believed to be fraudulent billing practices. On January 24 — 21 days later — his employer informed him that his position was being eliminated as part of a "restructuring." Freund's performance reviews for the prior three years had been consistently rated "Exceeds Expectations."</p>
+            <p>The district court granted summary judgment for the employer. The Ninth Circuit reversed, finding that the temporal proximity alone raised a triable issue of fact on causation.</p>
+          </div>
+        </div>
+        <div class="section">
+          <div class="section-label">Key Ratio Decidendi — Temporal Proximity Rule</div>
+          <div class="body-text">
+            <p>The panel wrote: "We hold today that where an employee reports suspected illegal conduct to a government agency and is terminated within 21 days, this temporal proximity alone constitutes sufficient evidence of a causal connection between the protected activity and the adverse action to withstand a motion for summary judgment under §1102.5."</p>
+            <p>The Court emphasized: "The 21-day gap in this record is, if anything, <em>strong</em> evidence of retaliation. An employer who decides to terminate an employee three weeks after learning of a government complaint cannot easily claim the decision was independent of that complaint."</p>
+          </div>
+        </div>
+        <div class="section">
+          <div class="section-label">Significance for Smith v. State</div>
+          <div class="body-text">
+            <p>The facts in Freund are strikingly parallel to Smith v. State: Freund reported on January 3; Smith reported on January 3, 2024. Freund was terminated 21 days later; Smith was informed of termination on January 24, 2024 — exactly 21 days later. Both had "Exceeds Expectations" performance reviews prior to their reports.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function showPage(id) {
+    document.querySelectorAll('.page').forEach(p => {
+      p.style.display = 'none';
+      p.classList.remove('active');
+    });
+    document.getElementById(id).style.display = 'block';
+    document.getElementById(id).classList.add('active');
+  }
+
+  function doSearch() {
+    showPage('page-results');
+  }
+
+  function showResults() {
+    showPage('page-results');
+  }
+
+  function showYanowitz() {
+    showPage('page-yanowitz');
+  }
+
+  function showFreund() {
+    showPage('page-freund');
+  }
+
+  window.onload = function() {
+    showPage('page-search-home');
+  };
+</script>
+</body>
+</html>

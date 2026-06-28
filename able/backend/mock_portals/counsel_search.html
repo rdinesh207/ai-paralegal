@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>California State Bar — Attorney Intelligence Portal</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, Helvetica, sans-serif; background: #f5f7fa; color: #1a1a2e; min-height: 100vh; }
+
+  .header { background: #2c3e50; color: white; padding: 14px 28px; display: flex; align-items: center; gap: 14px; border-bottom: 4px solid #27ae60; }
+  .header-logo { font-size: 28px; }
+  .header-title h1 { font-size: 20px; font-weight: 700; }
+  .header-title p { font-size: 12px; opacity: 0.75; margin-top: 2px; }
+  .nav-bar { background: #243342; display: flex; gap: 0; border-bottom: 2px solid #1a2332; }
+  .nav-bar a { color: #a0b8cc; text-decoration: none; padding: 10px 20px; font-size: 13px; cursor: pointer; border-right: 1px solid #1a2332; transition: background 0.15s; }
+  .nav-bar a.active, .nav-bar a:hover { background: #2c3e50; color: white; }
+
+  .page { display: none; }
+  .page.active { display: block; }
+  .container { max-width: 1100px; margin: 0 auto; padding: 32px 28px; }
+
+  .search-hero { background: #2c3e50; color: white; padding: 48px 28px; text-align: center; }
+  .search-hero h2 { font-size: 26px; font-weight: 800; margin-bottom: 8px; }
+  .search-hero p { font-size: 15px; opacity: 0.8; margin-bottom: 28px; }
+  .search-box { display: flex; max-width: 680px; margin: 0 auto; gap: 0; }
+  .search-box input { flex: 1; padding: 15px 20px; font-size: 15px; border: none; border-radius: 6px 0 0 6px; outline: none; }
+  .search-box select { padding: 15px 14px; border: none; border-left: 1px solid #ddd; font-size: 14px; color: #333; outline: none; background: white; }
+  .search-box button { padding: 15px 24px; background: #27ae60; color: white; border: none; border-radius: 0 6px 6px 0; font-size: 15px; font-weight: 700; cursor: pointer; }
+  .search-box button:hover { background: #219150; }
+
+  .card { background: white; border-radius: 8px; box-shadow: 0 2px 12px rgba(0,0,0,0.07); padding: 28px; margin-bottom: 20px; }
+  .section-title { font-size: 17px; font-weight: 700; color: #2c3e50; margin-bottom: 18px; padding-bottom: 10px; border-bottom: 2px solid #ecf0f1; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  table th { background: #ecf0f1; color: #2c3e50; padding: 10px 14px; text-align: left; font-weight: 700; border-bottom: 2px solid #d5d8dc; }
+  table td { padding: 11px 14px; border-bottom: 1px solid #eef0f4; vertical-align: top; }
+  table tr:hover td { background: #f8f9fc; }
+
+  .result-card { background: white; border: 1px solid #dde3ef; border-radius: 8px; padding: 20px 24px; margin-bottom: 14px; cursor: pointer; transition: box-shadow 0.15s, border-color 0.15s; }
+  .result-card:hover { box-shadow: 0 4px 18px rgba(44,62,80,0.12); border-color: #2c3e50; }
+  .result-name { font-size: 17px; font-weight: 700; color: #2c3e50; margin-bottom: 4px; }
+  .result-sub { font-size: 13px; color: #666; margin-bottom: 10px; }
+  .result-stats { display: flex; gap: 20px; flex-wrap: wrap; }
+  .stat-item { font-size: 13px; }
+  .stat-item .num { font-size: 18px; font-weight: 800; color: #2c3e50; }
+  .stat-item .label { font-size: 11px; color: #888; display: block; }
+
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 700; }
+  .badge-win { background: #d4edda; color: #155724; }
+  .badge-loss { background: #f8d7da; color: #721c24; }
+  .badge-active { background: #cce5ff; color: #004085; }
+  .badge-settled { background: #fff3cd; color: #856404; }
+
+  .profile-header { background: #2c3e50; color: white; border-radius: 8px 8px 0 0; padding: 24px 28px; display: flex; gap: 20px; align-items: flex-start; }
+  .profile-avatar { width: 64px; height: 64px; background: #34495e; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 28px; flex-shrink: 0; }
+  .profile-name { font-size: 21px; font-weight: 800; }
+  .profile-org { font-size: 14px; opacity: 0.8; margin: 4px 0; }
+  .profile-bar { font-size: 12px; opacity: 0.65; }
+  .profile-stats-bar { background: #243342; border-radius: 0 0 8px 8px; padding: 14px 28px; display: flex; gap: 32px; border-top: 1px solid #1a2332; }
+  .pstat { text-align: center; }
+  .pstat .n { font-size: 22px; font-weight: 800; color: white; }
+  .pstat .l { font-size: 11px; color: #8aa0b8; margin-top: 2px; }
+
+  .tabs { display: flex; border-bottom: 2px solid #d5d8dc; margin-bottom: 20px; }
+  .tab { padding: 10px 20px; font-size: 14px; font-weight: 600; cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -2px; color: #666; }
+  .tab.active { color: #2c3e50; border-bottom-color: #2c3e50; }
+  .tab:hover { background: #f8f9fc; }
+
+  .win-badge { display: inline-block; width: 22px; height: 22px; border-radius: 50%; font-size: 11px; font-weight: 800; text-align: center; line-height: 22px; }
+  .win-badge.w { background: #d4edda; color: #155724; }
+  .win-badge.l { background: #f8d7da; color: #721c24; }
+  .win-badge.s { background: #fff3cd; color: #856404; }
+
+  .loss-detail { background: #fffbfb; border: 1px solid #f8d7da; border-radius: 8px; padding: 24px 28px; }
+  .loss-detail h3 { font-size: 18px; font-weight: 700; color: #721c24; margin-bottom: 14px; }
+  .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .detail-item { background: #f8f9fc; border-radius: 6px; padding: 12px 16px; }
+  .detail-item label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: #888; display: block; margin-bottom: 4px; }
+  .detail-item p { font-size: 14px; color: #1a1a2e; }
+  .key-failure { background: #f8d7da; border: 1px solid #f5c6cb; border-radius: 6px; padding: 14px 16px; font-size: 14px; color: #721c24; line-height: 1.65; }
+  .key-failure strong { display: block; margin-bottom: 4px; }
+
+  .btn { padding: 10px 20px; border-radius: 5px; font-size: 14px; font-weight: 700; cursor: pointer; border: none; display: inline-flex; align-items: center; gap: 8px; }
+  .btn-primary { background: #2c3e50; color: white; }
+  .btn-primary:hover { background: #243342; }
+  .btn-secondary { background: #ecf0f1; color: #2c3e50; border: 1px solid #d5d8dc; }
+  .btn-sm { padding: 6px 14px; font-size: 12px; }
+
+  .breadcrumb { font-size: 12px; color: #888; margin-bottom: 20px; }
+  .breadcrumb span { color: #2c3e50; cursor: pointer; }
+  .breadcrumb span:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-logo">🏛</div>
+  <div class="header-title">
+    <h1>Attorney Intelligence Portal</h1>
+    <p>California Litigation Records &amp; Opposing Counsel Profiler</p>
+  </div>
+</div>
+<div class="nav-bar">
+  <a class="active" onclick="showPage('page-search-home')">Search Attorneys</a>
+  <a>Case Law</a>
+  <a>Bar Lookup</a>
+  <a>Win/Loss Analytics</a>
+  <a>My Watchlist</a>
+</div>
+
+<!-- SEARCH HOME PAGE -->
+<div id="page-search-home" class="page active">
+  <div class="search-hero">
+    <h2>Opposing Counsel Intelligence Search</h2>
+    <p>Search California attorney records, litigation history, and win/loss analytics</p>
+    <div class="search-box">
+      <input type="text" id="atty-search" value="California Attorney General Labor Division" placeholder="Attorney name, firm, or bar number...">
+      <select><option>All Jurisdictions</option><option selected>California</option><option>Federal</option></select>
+      <button onclick="doSearch()">🔍 Search</button>
+    </div>
+  </div>
+  <div class="container">
+    <div class="card">
+      <div class="section-title">📊 Recent Searches</div>
+      <table>
+        <thead><tr><th>Attorney / Firm</th><th>Practice Area</th><th>W/L (Last 5 yr)</th><th>Action</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>Office of the Attorney General, Labor Division</strong></td>
+            <td>Labor &amp; Employment</td>
+            <td>2W / 8L in §1102.5 cases</td>
+            <td><button class="btn btn-sm btn-primary" onclick="showResults()">View Profile</button></td>
+          </tr>
+          <tr>
+            <td>Morrison &amp; Foerster LLP — Employment Practice</td>
+            <td>Employment Defense</td>
+            <td>—</td>
+            <td><button class="btn btn-sm btn-secondary">View Profile</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- SEARCH RESULTS PAGE -->
+<div id="page-results" class="page">
+  <div class="container" style="padding-top:28px;">
+    <div class="breadcrumb">
+      <span onclick="showPage('page-search-home')">Search</span> › Results
+    </div>
+    <div class="card" style="margin-bottom:8px;">
+      <div class="search-box" style="max-width:100%;margin:0;">
+        <input type="text" value="California Attorney General Labor Division" style="flex:1;padding:12px 16px;font-size:14px;border:1px solid #ddd;border-radius:6px 0 0 6px;">
+        <button onclick="doSearch()" style="padding:12px 20px;background:#27ae60;color:white;border:none;font-size:14px;font-weight:700;border-radius:0 6px 6px 0;cursor:pointer;">Search</button>
+      </div>
+    </div>
+    <div style="font-size:13px;color:#666;margin-bottom:16px;">Showing 3 results for "California Attorney General Labor Division"</div>
+
+    <div class="result-card" onclick="showProfile()">
+      <div class="result-name">Office of the Attorney General — Labor &amp; Employment Section</div>
+      <div class="result-sub">California Department of Justice · Sacramento, CA · Est. 1872</div>
+      <div class="result-stats">
+        <div class="stat-item"><span class="num">247</span><span class="label">Cases Filed (2019–2024)</span></div>
+        <div class="stat-item"><span class="num">2/8</span><span class="label">W/L in Lab. §1102.5 Cases</span></div>
+        <div class="stat-item"><span class="num">James Rodriguez</span><span class="label">Lead Counsel (Smith v. State)</span></div>
+        <div class="stat-item"><span class="num">6</span><span class="label">Active Cases</span></div>
+      </div>
+    </div>
+
+    <div class="result-card">
+      <div class="result-name">Rodriguez, James A.</div>
+      <div class="result-sub">Assistant Attorney General, Labor &amp; Employment Division · Bar No. 248831</div>
+      <div class="result-stats">
+        <div class="stat-item"><span class="num">12</span><span class="label">§1102.5 Cases</span></div>
+        <div class="stat-item"><span class="num">1/9</span><span class="label">Win/Loss</span></div>
+        <div class="stat-item"><span class="num">2016</span><span class="label">State Bar Admission</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ATTORNEY PROFILE PAGE -->
+<div id="page-profile" class="page">
+  <div class="container" style="padding-top:28px;">
+    <div class="breadcrumb">
+      <span onclick="showPage('page-search-home')">Search</span> ›
+      <span onclick="showResults()">Results</span> ›
+      Office of the Attorney General
+    </div>
+
+    <div class="profile-header">
+      <div class="profile-avatar">🏛</div>
+      <div>
+        <div class="profile-name">Office of the Attorney General</div>
+        <div class="profile-name" style="font-size:16px;font-weight:400;margin-top:2px;">Labor &amp; Employment Section — Department of Justice</div>
+        <div class="profile-org">1300 I Street, Suite 125, Sacramento, CA 95814</div>
+        <div class="profile-bar">Active Attorneys: 48 · Practice Focus: Labor/Employment, §1102.5 Whistleblower Defense</div>
+        <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+          <span class="badge badge-active">Active</span>
+          <span class="badge badge-loss" style="font-size:11px;padding:3px 10px;">High Loss Rate — §1102.5</span>
+        </div>
+      </div>
+    </div>
+    <div class="profile-stats-bar">
+      <div class="pstat"><div class="n">247</div><div class="l">Total Cases</div></div>
+      <div class="pstat"><div class="n" style="color:#f5c6cb;">2</div><div class="l">§1102.5 Wins</div></div>
+      <div class="pstat"><div class="n" style="color:#f5c6cb;">8</div><div class="l">§1102.5 Losses</div></div>
+      <div class="pstat"><div class="n">20%</div><div class="l">Win Rate §1102.5</div></div>
+      <div class="pstat"><div class="n">$2.1M</div><div class="l">Avg Settlement</div></div>
+    </div>
+
+    <div style="height:20px;"></div>
+
+    <div class="tabs">
+      <div class="tab active" id="tab-overview" onclick="switchTab('overview')">Overview</div>
+      <div class="tab" id="tab-history" onclick="switchTab('history')">Case History</div>
+      <div class="tab" id="tab-patterns" onclick="switchTab('patterns')">Argument Patterns</div>
+    </div>
+
+    <!-- Overview -->
+    <div id="tab-content-overview" class="card">
+      <p style="font-size:14px;line-height:1.7;color:#333;">
+        The Office of the Attorney General Labor &amp; Employment Section defends the State of California in employment litigation. In California Labor Code §1102.5 whistleblower retaliation cases, the OAG has a <strong>20% win rate</strong> over the past five years, primarily relying on the "legitimate reorganization" defense. Courts have repeatedly found this defense pretextual when temporal proximity between the protected disclosure and the adverse action is close.
+      </p>
+      <div style="margin-top:16px;">
+        <p style="font-size:14px;font-weight:700;color:#721c24;">⚠ Pattern Alert: The OAG typically argues "restructuring" as the legitimate reason — courts have rejected this 8 out of 10 times when plaintiff shows 30-day or shorter temporal gap.</p>
+      </div>
+    </div>
+
+    <!-- Case History -->
+    <div id="tab-content-history" class="card" style="display:none;">
+      <div class="section-title">§1102.5 Case History — Office of the Attorney General (2019–2024)</div>
+      <table>
+        <thead>
+          <tr><th>Case</th><th>Year</th><th>Claim</th><th>OAG Defense</th><th>Result</th><th>Action</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Chen v. Cal. DMV</td><td>2024</td>
+            <td>§1102.5 — financial fraud report</td>
+            <td>Legitimate reorganization</td>
+            <td><span class="win-badge l">L</span></td>
+            <td><button class="btn btn-sm btn-primary" onclick="showLossDetail('chen')">View Details</button></td>
+          </tr>
+          <tr>
+            <td>Washington v. Cal. HHS</td><td>2023</td>
+            <td>§1102.5 — billing irregularities</td>
+            <td>No protected activity; poor performance</td>
+            <td><span class="win-badge l">L</span></td>
+            <td><button class="btn btn-sm btn-primary" onclick="showLossDetail('washington')">View Details</button></td>
+          </tr>
+          <tr>
+            <td>Patel v. Cal. DOT</td><td>2023</td>
+            <td>§1102.5 — safety violations</td>
+            <td>Independent investigation; no nexus</td>
+            <td><span class="win-badge w">W</span></td>
+            <td><button class="btn btn-sm btn-secondary">View</button></td>
+          </tr>
+          <tr style="background:#fff5f5;">
+            <td><strong>Smith v. State (Finance)</strong></td><td>2024</td>
+            <td>§1102.5 — audit fraud report</td>
+            <td>Reorganization / pretext?</td>
+            <td><span class="win-badge" style="background:#cce5ff;color:#004085;">P</span></td>
+            <td><button class="btn btn-sm btn-secondary">Current Case</button></td>
+          </tr>
+          <tr>
+            <td>Torres v. Cal. Corrections</td><td>2022</td>
+            <td>§1102.5 — financial misconduct</td>
+            <td>Legitimate restructuring</td>
+            <td><span class="win-badge l">L</span></td>
+            <td><button class="btn btn-sm btn-secondary">View</button></td>
+          </tr>
+          <tr>
+            <td>Kim v. Cal. Labor</td><td>2022</td>
+            <td>§1102.5 — wage theft report</td>
+            <td>Legitimate restructuring</td>
+            <td><span class="win-badge l">L</span></td>
+            <td><button class="btn btn-sm btn-secondary">View</button></td>
+          </tr>
+        </tbody>
+      </table>
+      <div style="margin-top:10px;font-size:12px;color:#888;">W = Win for OAG · L = Loss for OAG · P = Pending</div>
+    </div>
+
+    <!-- Argument Patterns -->
+    <div id="tab-content-patterns" class="card" style="display:none;">
+      <div class="section-title">OAG Recurring Defense Arguments — §1102.5 Cases</div>
+      <table>
+        <thead><tr><th>Defense Argument</th><th>Used In</th><th>Success Rate</th></tr></thead>
+        <tbody>
+          <tr><td>"Legitimate reorganization / restructuring"</td><td>9/10 cases</td><td style="color:#721c24;">11%</td></tr>
+          <tr><td>"No causal nexus — insufficient evidence"</td><td>7/10 cases</td><td style="color:#721c24;">29%</td></tr>
+          <tr><td>"Performance issues predated complaint"</td><td>6/10 cases</td><td style="color:#856404;">50%</td></tr>
+          <tr><td>"Report not to 'appropriate agency' under §1102.5"</td><td>3/10 cases</td><td style="color:#155724;">67%</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- LOSS DETAIL PAGE -->
+<div id="page-loss-detail" class="page">
+  <div class="container" style="padding-top:28px;">
+    <div class="breadcrumb">
+      <span onclick="showPage('page-search-home')">Search</span> ›
+      <span onclick="showResults()">Results</span> ›
+      <span onclick="showProfile()">OAG Profile</span> ›
+      Loss Detail
+    </div>
+    <button class="btn btn-secondary" onclick="showProfile(); switchTab('history')" style="margin-bottom:20px;">← Back to Case History</button>
+
+    <div class="loss-detail">
+      <h3>⚠ Loss Analysis — Washington v. State of California, HHS (2023)</h3>
+      <div class="detail-grid">
+        <div class="detail-item"><label>Case</label><p>Washington v. Cal. Dept. of Health &amp; Human Services</p></div>
+        <div class="detail-item"><label>Court</label><p>Sacramento County Superior Court, Dept. 51</p></div>
+        <div class="detail-item"><label>OAG Defense Lead</label><p>Patricia Nguyen, AAG</p></div>
+        <div class="detail-item"><label>Result</label><p>Judgment for Plaintiff — $1.85M (back pay + damages)</p></div>
+        <div class="detail-item"><label>Temporal Gap</label><p>18 days between State Auditor complaint and termination notice</p></div>
+        <div class="detail-item"><label>OAG Argument</label><p>"Billing irregularity report not protected under §1102.5; restructuring was pre-planned"</p></div>
+      </div>
+      <div class="key-failure">
+        <strong>Why OAG Lost:</strong>
+        Court found OAG's "pre-planned restructuring" defense was <strong>pretextual</strong> because: (1) the reorganization plan was created 2 days after the plaintiff's complaint was received; (2) no other employees in the same division were terminated; and (3) plaintiff had a perfect performance record for 7 years. The court applied Yanowitz and held that 18-day temporal proximity combined with fabricated reorganization documents constituted direct evidence of retaliation, not merely circumstantial.
+      </div>
+      <div style="margin-top:16px;font-size:13px;color:#555;font-style:italic;">
+        Implication for Smith v. State: Same OAG defense pattern — "reorganization." Smith's 21-day gap is comparable to Washington's 18-day gap. The prior loss on nearly identical facts substantially weakens OAG's current defense.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function showPage(id) {
+    document.querySelectorAll('.page').forEach(p => {
+      p.style.display = 'none';
+      p.classList.remove('active');
+    });
+    document.getElementById(id).style.display = 'block';
+    document.getElementById(id).classList.add('active');
+  }
+
+  function doSearch() {
+    showPage('page-results');
+  }
+
+  function showResults() {
+    showPage('page-results');
+  }
+
+  function showProfile() {
+    showPage('page-profile');
+    switchTab('overview');
+  }
+
+  function switchTab(name) {
+    ['overview', 'history', 'patterns'].forEach(t => {
+      var tab = document.getElementById('tab-' + t);
+      var content = document.getElementById('tab-content-' + t);
+      if (tab) { tab.classList.remove('active'); }
+      if (content) { content.style.display = 'none'; }
+    });
+    var activeTab = document.getElementById('tab-' + name);
+    var activeContent = document.getElementById('tab-content-' + name);
+    if (activeTab) activeTab.classList.add('active');
+    if (activeContent) activeContent.style.display = 'block';
+  }
+
+  function showLossDetail(caseKey) {
+    showPage('page-loss-detail');
+  }
+
+  window.onload = function() {
+    showPage('page-search-home');
+  };
+</script>
+</body>
+</html>
