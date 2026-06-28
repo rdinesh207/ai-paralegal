@@ -43,7 +43,7 @@ def clean_motion_text(text: str) -> str:
     result = re.sub(r'\n{3,}', '\n\n', '\n'.join(cleaned))
     return result.strip()
 
-MAX_ITERATIONS = 2
+MAX_ITERATIONS = 3
 QUALITY_THRESHOLD = 0.85
 
 ALPHA_SYSTEM = """You are Agent Alpha, a senior appellate litigator drafting a motion.
